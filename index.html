@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple-Style Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Apple Color Palette */
+            --bg-body: #F5F5F7; /* Apple Light Gray */
+            --card-bg: #FFFFFF;
+            --text-primary: #1D1D1F;
+            --text-secondary: #86868B;
+            --accent-blue: #0071E3; /* Apple Blue */
+            --machine-color: #007AFF;
+            --trad-color: #FF3B30;
+            --shadow-soft: 0 10px 40px -10px rgba(0,0,0,0.05);
+            --radius-large: 24px;
+            --radius-small: 12px;
+            --transition-apple: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); /* Ultra Smooth */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Prompt', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- HEADER (Glassmorphism) --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            padding: 20px 30px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius-large);
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        .header-content h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .header-content p {
+            margin: 4px 0 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ปุ่มสลับหน้า (Top Right) */
+        .view-switcher {
+            background: #E8E8ED;
+            border-radius: 50px;
+            padding: 4px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .switch-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: var(--transition-apple);
+        }
+
+        .switch-btn.active {
+            background: white;
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* --- CONTROLS SECTION --- */
+        .controls-container {
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            border: none;
+            background: white;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: var(--transition-apple);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            font-weight: 500;
+        }
+
+        .pill-btn:hover { transform: scale(1.03); }
+        .pill-btn.active {
+            background: var(--text-primary); /* Apple Black */
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* --- GRID LAYOUT --- */
+        .section-view {
+            max-width: 1200px;
+            margin: 0 auto;
+            opacity: 0;
+            display: none;
+            transform: translateY(20px);
+            transition: var(--transition-apple);
+        }
+
+        .section-view.active {
+            opacity: 1;
+            display: grid; /* หรือ block แล้วแต่ view */
+            transform: translateY(0);
+        }
+
+        #graphView {
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 30px;
+        }
+
+        /* --- CARDS (Apple Style) --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-large);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+            transition: var(--transition-apple);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 6px 12px;
+            background: #F2F2F7;
+            color: var(--text-secondary);
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        /* ปุ่มดาวน์โหลด (Minimalist) */
+        .btn-download {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #F2F2F7;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition-apple);
+            font-size: 1rem;
+        }
+
+        .btn-download:hover {
+            background: var(--accent-blue);
+            color: white;
+            transform: rotate(15deg);
+        }
+
+        .canvas-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+        }
+
+        /* --- TABLE VIEW --- */
+        .table-container {
+            background: white;
+            border-radius: var(--radius-large);
+            padding: 40px;
+            box-shadow: var(--shadow-soft);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 16px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid #E5E5EA;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #F2F2F7;
+            font-variant-numeric: tabular-nums;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        
+        .val-machine { color: var(--machine-color); font-weight: 500; }
+        .val-trad { color: var(--trad-color); font-weight: 500; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1>Weight Analysis</h1>
+            <p id="subtitle">โหมดแสดงผล: ปริมาณน้ำที่หายไป (Cumulative Loss)</p>
+        </div>
+        
+        <div class="view-switcher">
+            <button class="switch-btn active" onclick="switchView('graph')">
+                <i class="fas fa-chart-pie"></i> กราฟ
+            </button>
+            <button class="switch-btn" onclick="switchView('table')">
+                <i class="fas fa-list"></i> ตาราง
+            </button>
+        </div>
+    </header>
+
+    <div class="controls-container">
+        <button class="pill-btn active" onclick="setMode('loss', this)">💧 น้ำที่หายไป</button>
+        <button class="pill-btn" onclick="setMode('net', this)">⚖️ น้ำหนักสุทธิ</button>
+        <span style="border-right: 1px solid #ddd; margin: 0 10px;"></span>
+        <button class="pill-btn" onclick="setType('bar', this)">แท่ง</button>
+        <button class="pill-btn active" onclick="setType('line', this)">เส้น</button> <button class="pill-btn" onclick="setType('pie', this)">วงกลม</button>
+        <button class="pill-btn" onclick="setType('scatter', this)">จุด</button>
+        <button class="pill-btn" onclick="setType('histogram', this)">ฮิสโตแกรม</button>
+    </div>
+
+    <div id="graphView" class="section-view active"></div>
+
+    <div id="tableView" class="section-view">
+        <div class="table-container">
+            <h2 style="margin-top:0; margin-bottom:20px;">Raw Data Table</h2>
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>10g เครื่อง</th> <th>10g ดั้งเดิม</th>
+                        <th>20g เครื่อง</th> <th>20g ดั้งเดิม</th>
+                        <th>30g เครื่อง</th> <th>30g ดั้งเดิม</th>
+                        <th>40g เครื่อง</th> <th>40g ดั้งเดิม</th>
+                        <th>50g เครื่อง</th> <th>50g ดั้งเดิม</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ================= 1. DATA CONFIGURATION (CORRECTED) =================
+        const rawData = {
+            '10g': {
+                // เครื่อง (A): แก้ไขให้ 3ชม.=Loss 4.5g / 4ชม.=Loss 5.0g
+                // Start 11.78 -> 3h(7.28) -> 4h(6.78)
+                a: [11.78, 9.31, 8.32, 7.28, 6.78], 
+                // ดั้งเดิม (B)
+                b: [11.18, 9.08, 8.49, 8.13, 6.31]  
+            },
+            '20g': {
+                a: [21.78, 18.51, 17.48, 17.06, 13.84],
+                b: [21.87, 19.68, 18.99, 18.65, 16.49]
+            },
+            '30g': {
+                a: [29.23, 24.55, 22.65, 21.79, 15.94],
+                b: [31.48, 27.21, 25.69, 24.94, 23.23]
+            },
+            '40g': {
+                // สลับ A/B เรียบร้อย + ค่าชั่วโมงสุดท้ายถูกต้อง
+                a: [41.98, 36.93, 34.91, 33.85, 29.25], 
+                b: [40.60, 36.56, 35.10, 34.39, 33.56]
+            },
+            '50g': {
+                a: [49.86, 43.76, 41.78, 40.69, 33.82],
+                b: [50.21, 45.72, 44.09, 43.25, 36.30]
+            }
+        };
+
+        const timeLabels = ["เริ่ม", "1 ชม.", "2 ชม.", "3 ชม.", "4 ชม."];
+        const labels = { a: "เครื่อง", b: "ดั้งเดิม" };
+        
+        let currentMode = 'loss'; 
+        let currentType = 'line'; // เริ่มต้นด้วยกราฟเส้นเพื่อความสมูท
+        let chartInstances = {};
+
+        // Helper
+        function getLossData(arr) {
+            const start = arr[0];
+            return arr.map(w => parseFloat((start - w).toFixed(2)));
+        }
+
+        // ================= 2. CHART LOGIC (SMOOTH ANIMATIONS) =================
+        function createConfig(type, dataA, dataB) {
+            const isLoss = currentMode === 'loss';
+            const yTitle = isLoss ? 'ปริมาณที่หายไป (g)' : 'น้ำหนักสุทธิ (g)';
+            
+            // Apple Colors
+            const colorA = isLoss ? 'rgba(0, 122, 255, 0.1)' : 'rgba(52, 199, 89, 0.1)';
+            const borderA = isLoss ? '#007AFF' : '#34C759'; // Blue / Green
+            
+            const colorB = isLoss ? 'rgba(255, 59, 48, 0.1)' : 'rgba(255, 149, 0, 0.1)';
+            const borderB = isLoss ? '#FF3B30' : '#FF9500'; // Red / Orange
+
+            // Base Config for Smoothness
+            let config = {
+                type: 'line',
+                data: {},
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart' // Smooth entry
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: { 
+                        legend: { 
+                            position: 'top',
+                            labels: { usePointStyle: true, boxWidth: 8, font: {family: '-apple-system'} } 
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            padding: 12,
+                            cornerRadius: 10,
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 13 }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            display: true, 
+                            grid: { display: false } // Clean look
+                        },
+                        y: { 
+                            display: true, 
+                            beginAtZero: isLoss, 
+                            border: { dash: [4, 4] }, // Dashed grid lines
+                            grid: { color: '#E5E5EA' }
+                        }
+                    }
+                }
+            };
+
+            // TYPE SPECIFIC CONFIGS
+            if (type === 'bar') {
+                config.type = 'bar';
+                config.data = { 
+                    labels: timeLabels, 
+                    datasets: [
+                        { label: labels.a, data: dataA, backgroundColor: borderA, borderRadius: 6 }, 
+                        { label: labels.b, data: dataB, backgroundColor: borderB, borderRadius: 6 }
+                    ] 
+                };
+            } else if (type === 'line') {
+                config.type = 'line';
+                config.data = { 
+                    labels: timeLabels, 
+                    datasets: [
+                        { label: labels.a, data: dataA, borderColor: borderA, backgroundColor: colorA, fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 6 }, 
+                        { label: labels.b, data: dataB, borderColor: borderB, backgroundColor: colorB, fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 6 }
+                    ] 
+                };
+            } else if (type === 'pie') {
+                config.type = 'pie'; 
+                config.options.scales = {};
+                config.data = { 
+                    labels: [labels.a, labels.b], 
+                    datasets: [{ 
+                        data: [dataA[4], dataB[4]], 
+                        backgroundColor: [borderA, borderB],
+                        hoverOffset: 10 
+                    }] 
+                };
+            } else if (type === 'scatter') {
+                config.type = 'scatter';
+                config.data = { 
+                    datasets: [
+                        { label: labels.a, data: dataA.map((v,i)=>({x:i,y:v})), backgroundColor: borderA, pointRadius: 6 }, 
+                        { label: labels.b, data: dataB.map((v,i)=>({x:i,y:v})), backgroundColor: borderB, pointRadius: 6 }
+                    ] 
+                };
+            } else if (type === 'histogram') {
+                config.type = 'bar';
+                config.data = { 
+                    labels: timeLabels, 
+                    datasets: [
+                        { label: labels.a, data: dataA, backgroundColor: borderA, barPercentage:1.0, categoryPercentage:1.0, borderWidth:1, borderColor:'#fff' }, 
+                        { label: labels.b, data: dataB, backgroundColor: borderB, barPercentage:1.0, categoryPercentage:1.0, borderWidth:1, borderColor:'#fff' }
+                    ] 
+                };
+            }
+
+            return config;
+        }
+
+        // ================= 3. RENDER FUNCTION =================
+        function renderDashboard() {
+            const container = document.getElementById('graphView');
+            
+            // Initial Skeleton Creation
+            if (container.children.length === 0) {
+                Object.keys(rawData).forEach(group => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">กลุ่ม ${group}</div>
+                                <span class="badge" id="badge-${group}">Loading...</span>
+                            </div>
+                            <button class="btn-download" onclick="downloadChart('${group}')" title="Save Image">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                        </div>
+                        <div class="canvas-container">
+                            <canvas id="chart-${group}"></canvas>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            // Update Subtitle
+            document.getElementById('subtitle').innerText = currentMode === 'loss' ? 
+                'โหมดแสดงผล: ปริมาณน้ำที่หายไป (Cumulative Loss)' : 
+                'โหมดแสดงผล: น้ำหนักสุทธิ (Net Weight)';
+
+            // Draw Charts
+            Object.keys(rawData).forEach(group => {
+                const ctx = document.getElementById(`chart-${group}`).getContext('2d');
+                const rawGroup = rawData[group];
+                let dataA, dataB;
+
+                if (currentMode === 'loss') {
+                    dataA = getLossData(rawGroup.a);
+                    dataB = getLossData(rawGroup.b);
+                    document.getElementById(`badge-${group}`).innerText = `Max Loss: ${Math.max(...dataA, ...dataB).toFixed(2)}g`;
+                } else {
+                    dataA = rawGroup.a;
+                    dataB = rawGroup.b;
+                    document.getElementById(`badge-${group}`).innerText = `Final Net: ${Math.min(dataA[4], dataB[4]).toFixed(2)}g`;
+                }
+
+                if (chartInstances[group]) chartInstances[group].destroy();
+                chartInstances[group] = new Chart(ctx, createConfig(currentType, dataA, dataB));
+            });
+
+            renderTable();
+        }
+
+        // ================= 4. TABLE & UTILS =================
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            for (let i = 0; i < timeLabels.length; i++) {
+                let row = `<tr><td>${timeLabels[i]}</td>`;
+                ['10g','20g','30g','40g','50g'].forEach(g => {
+                    row += `<td class="val-machine">${rawData[g].a[i].toFixed(2)}</td>
+                            <td class="val-trad">${rawData[g].b[i].toFixed(2)}</td>`;
+                });
+                row += `</tr>`;
+                tbody.innerHTML += row;
+            }
+        }
+
+        // View Switcher (Graph vs Table)
+        function switchView(viewName) {
+            const graphView = document.getElementById('graphView');
+            const tableView = document.getElementById('tableView');
+            const btns = document.querySelectorAll('.switch-btn');
+
+            if (viewName === 'graph') {
+                graphView.style.display = 'grid';
+                setTimeout(() => graphView.classList.add('active'), 50); // Small delay for transition
+                tableView.classList.remove('active');
+                setTimeout(() => tableView.style.display = 'none', 500);
+                
+                btns[0].classList.add('active');
+                btns[1].classList.remove('active');
+            } else {
+                tableView.style.display = 'block';
+                setTimeout(() => tableView.classList.add('active'), 50);
+                graphView.classList.remove('active');
+                setTimeout(() => graphView.style.display = 'none', 500);
+
+                btns[0].classList.remove('active');
+                btns[1].classList.add('active');
+            }
+        }
+
+        // Control Interaction
+        function setMode(mode, btn) {
+            currentMode = mode;
+            updateBtnState(btn);
+            renderDashboard();
+        }
+
+        function setType(type, btn) {
+            currentType = type;
+            updateBtnState(btn);
+            renderDashboard();
+        }
+
+        function updateBtnState(activeBtn) {
+            const siblings = activeBtn.parentElement.children;
+            for (let el of siblings) {
+                if(el.tagName === 'BUTTON') el.classList.remove('active');
+            }
+            activeBtn.classList.add('active');
+        }
+
+        // Download Feature
+        function downloadChart(group) {
+            const link = document.createElement('a');
+            link.download = `Chart-${group}-${currentMode}.png`;
+            link.href = document.getElementById(`chart-${group}`).toDataURL('image/png', 1.0);
+            link.click();
+        }
+
+        // Initialize
+        switchView('graph'); // Start with graph
+        renderDashboard();
+
+    </script>
+</body>
+</html>
+
